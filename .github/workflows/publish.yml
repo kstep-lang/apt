@@ -1,0 +1,127 @@
+name: Publish APT repository
+
+# Rebuilds the whole repository from the .deb files attached to the kSTEP GitHub releases and deploys it
+# to GitHub Pages. Triggered by the kSTEP release workflow (repository_dispatch kstep-release) or by hand.
+# Design notes
+# - kSTEP releases are pre-releases while the version is 0.x, so pre-releases are included on purpose.
+# - Only suite `resolute` (Ubuntu 26.04) and amd64: the native bridge is linked against Ubuntu 26.04.
+# - No third-party actions; every action is pinned to a commit SHA. The signing key is imported only after
+#   the packages have been downloaded and verified, and removed again in an `always()` step.
+# - Pages permissions are granted to the deploy job only.
+on:
+  repository_dispatch:
+    types: [kstep-release]
+  workflow_dispatch:
+    inputs:
+      releases:
+        description: "Number of most recent kSTEP releases to include (1-20)"
+        default: "5"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RELEASES: ${{ github.event.inputs.releases || '5' }}
+      APT_CNAME: ${{ vars.APT_CNAME }}
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install tools
+        run: |
+          sudo apt-get -o Acquire::Retries=3 update
+          sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends reprepro gnupg dpkg-dev
+
+      - name: Download and verify the packages
+        run: bash scripts/fetch-debs.sh "$RELEASES" debs
+
+      - name: Import the signing key
+        env:
+          APT_GPG_PRIVATE_KEY: ${{ secrets.APT_GPG_PRIVATE_KEY }}
+          APT_GPG_PASSPHRASE: ${{ secrets.APT_GPG_PASSPHRASE }}
+        run: |
+          if [ -z "$APT_GPG_PRIVATE_KEY" ]; then
+            echo "::error::secret APT_GPG_PRIVATE_KEY is not set"
+            exit 1
+          fi
+          GNUPGHOME="$RUNNER_TEMP/gnupg"
+          mkdir -p "$GNUPGHOME" && chmod 700 "$GNUPGHOME"
+          echo "GNUPGHOME=$GNUPGHOME" >> "$GITHUB_ENV"
+          export GNUPGHOME
+          echo "allow-loopback-pinentry" > "$GNUPGHOME/gpg-agent.conf"
+          echo "pinentry-mode loopback" > "$GNUPGHOME/gpg.conf"
+          if [ -n "$APT_GPG_PASSPHRASE" ]; then
+            printf '%s' "$APT_GPG_PASSPHRASE" > "$GNUPGHOME/passphrase"
+            chmod 600 "$GNUPGHOME/passphrase"
+            echo "passphrase-file $GNUPGHOME/passphrase" >> "$GNUPGHOME/gpg.conf"
+          fi
+          printf '%s' "$APT_GPG_PRIVATE_KEY" | gpg --batch --import
+          gpg --list-secret-keys --keyid-format long
+
+      - name: Build the repository
+        run: |
+          for deb in debs/kstep_*_amd64.deb; do
+            reprepro --basedir . includedeb resolute "$deb"
+          done
+          PACKAGES=dists/resolute/main/binary-amd64/Packages
+          for deb in debs/kstep_*_amd64.deb; do
+            v="$(dpkg-deb -f "$deb" Version)"
+            grep -qx "Version: $v" "$PACKAGES" || { echo "::error::version $v is missing from $PACKAGES"; exit 1; }
+          done
+          mkdir -p public
+          cp -r dists pool public/
+          cp site/index.html public/
+          gpg --armor --export > public/kstep.asc
+          gpg --export > public/kstep.gpg
+          touch public/.nojekyll
+          if [ -n "$APT_CNAME" ]; then
+            [[ "$APT_CNAME" =~ ^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$ ]] || { echo "::error::APT_CNAME is not a host name"; exit 1; }
+            echo "$APT_CNAME" > public/CNAME
+          fi
+
+      - name: Verify the signatures
+        run: |
+          gpg --verify public/dists/resolute/Release.gpg public/dists/resolute/Release
+          gpg --verify public/dists/resolute/InRelease
+          # The exported public key must verify the repository on a machine that has nothing else.
+          VH="$(mktemp -d)"
+          gpg --homedir "$VH" --batch --import public/kstep.asc
+          gpg --homedir "$VH" --verify public/dists/resolute/InRelease
+
+      - name: Remove the signing key
+        if: always()
+        run: |
+          if [ -n "${GNUPGHOME:-}" ]; then
+            gpgconf --kill gpg-agent || true
+            rm -rf "$GNUPGHOME"
+          fi
+
+      - name: Upload the Pages artifact
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: public
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

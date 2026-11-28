@@ -1,0 +1,57 @@
+= kSTEP APT repository
+
+Debian packages for https://kstep.dev[kSTEP] (STEP, ISO 10303, as a Kotlin DSL), served through GitHub Pages.
+
+*Status: prepared, not published.* This repository exists locally only (target: `kstep-lang/apt`). The workflows have never run on
+GitHub, no signing key exists yet and no kSTEP release carries a `.deb` yet (the first one will be the release after ADR-0102).
+
+== Install
+
+Replace `BASE` with the address of the published repository (the GitHub Pages URL, or the custom domain once one is configured).
+
+[source,bash]
+----
+curl -fsSL BASE/kstep.gpg | sudo tee /usr/share/keyrings/kstep.gpg > /dev/null
+echo "deb [signed-by=/usr/share/keyrings/kstep.gpg] BASE resolute main" \
+  | sudo tee /etc/apt/sources.list.d/kstep.list
+sudo apt update && sudo apt install kstep
+----
+
+Only *Ubuntu 26.04 (resolute), amd64* is supported. The native bridge in the package is linked against Ubuntu 26.04 (glibc,
+libstdc++, OpenCascade 7.9 from the distribution); it is not expected to work on Debian or older Ubuntu releases, and there is no
+`arm64` package. OpenCascade and OpenJDK 21 are not part of the package: apt installs them as dependencies.
+
+== How it works
+
+* The `.deb` is built by the kSTEP release workflow from the verified `linux-x86-64` native archive and attached to the GitHub release.
+* This repository contains no packages. `publish.yml` downloads the `.deb` files of the most recent releases, verifies each one
+  (`.sha256` file, GitHub's asset digest, `Package`/`Version`/`Architecture`), builds a signed repository with `reprepro` for the
+  suite `resolute` and deploys it to GitHub Pages.
+* kSTEP releases are *pre-releases* while the version is 0.x, so pre-releases are included on purpose.
+* The workflow runs on every kSTEP release (`repository_dispatch`, event `kstep-release`) or by hand (`workflow_dispatch`).
+* The signing key is imported only after the packages were verified and is removed again at the end of the job. No third-party action
+  runs in a job that has a secret; every action is pinned to a commit SHA.
+
+== Maintainer setup (one time, manual)
+
+. Create a dedicated signing key with an expiry date (for example five years) and export the private key armored.
+. Add the repository secrets `APT_GPG_PRIVATE_KEY` and, if the key has one, `APT_GPG_PASSPHRASE`.
+. Enable GitHub Pages with the source "GitHub Actions".
+. Optional custom domain: set the repository variable `APT_CNAME` (host name only) and the DNS entry; set `APT_BASE_URL` to the
+  address `verify.yml` should test. Without them the Pages default URL is used. Which domain to use is undecided.
+. Create a fine-grained token with *Contents: read and write* on `kstep-lang/apt` and store it as the secret `APT_DISPATCH_TOKEN` in
+  the `kstep-lang/kSTEP` repository. Without it the kSTEP release skips the dispatch with a notice.
+. Run `publish.yml` once by hand (needs a kSTEP release that has a `.deb`), then `verify.yml`.
+
+Manual rebuild: `gh workflow run publish.yml -R kstep-lang/apt -f releases=5`.
+
+== Known limits
+
+* A re-run of a kSTEP release with `--clobber` produces a different `.deb` for the same version; clients that cached the old index
+  see a hash mismatch until they run `apt update`. Re-run a release only before its first APT publish; otherwise bump the patch version.
+* The Release file is not `Valid-Until`-limited and there is no key rotation procedure yet.
+* `fetch-debs.sh` reads the kSTEP releases with the workflow token, which works for a public `kstep-lang/kSTEP` only.
+
+== License
+
+Apache License 2.0, see `LICENSE`.

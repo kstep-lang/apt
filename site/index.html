@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>kSTEP APT repository</title>
+<style>
+:root { --bg: #ffffff; --fg: #1a1a1a; --code: #f2f2f2; }
+@media (prefers-color-scheme: dark) { :root { --bg: #14161a; --fg: #e8e8e8; --code: #23262c; } }
+body { background: var(--bg); color: var(--fg); font: 16px/1.5 system-ui, sans-serif; max-width: 44rem; margin: 2rem auto; padding: 0 16px; }
+pre { background: var(--code); padding: 12px; overflow-x: auto; border-radius: 6px; }
+</style>
+</head>
+<body>
+<h1>kSTEP APT repository</h1>
+<p>Debian packages for <a href="https://kstep.dev">kSTEP</a>. Ubuntu 26.04 (resolute), amd64 only. OpenCascade and OpenJDK 21 come from Ubuntu as dependencies.</p>
+<p>Replace <code>BASE</code> with the address of this page (without a trailing slash).</p>
+<pre>curl -fsSL BASE/kstep.gpg | sudo tee /usr/share/keyrings/kstep.gpg &gt; /dev/null
+echo "deb [signed-by=/usr/share/keyrings/kstep.gpg] BASE resolute main" \
+  | sudo tee /etc/apt/sources.list.d/kstep.list
+sudo apt update &amp;&amp; sudo apt install kstep</pre>
+<p>Public key: <a href="kstep.asc">kstep.asc</a> (armored), <a href="kstep.gpg">kstep.gpg</a> (binary).</p>
+<p>The packages are pre-releases (version 0.x). Other distributions and architectures are not supported.</p>
+</body>
+</html>

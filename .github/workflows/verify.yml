@@ -1,0 +1,42 @@
+name: Verify installation
+
+# Installs kstep from the published repository in a clean Ubuntu 26.04 container the way a user would:
+# fetch the key, add the source, apt update, apt install, kstep --version. Manual, and after every publish run.
+# The base URL comes from the repository variable APT_BASE_URL (default: the GitHub Pages URL).
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: ["Publish APT repository"]
+    types: [completed]
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      APT_BASE_URL: ${{ vars.APT_BASE_URL || 'https://kstep-lang.github.io/apt' }}
+    steps:
+      - name: Install from the repository in a clean container
+        run: |
+          [[ "$APT_BASE_URL" =~ ^https://[A-Za-z0-9./-]+$ ]] || { echo "::error::APT_BASE_URL must be an https URL"; exit 1; }
+          docker run --rm --platform linux/amd64 -e APT_BASE_URL \
+            ubuntu:26.04@sha256:d66b366dac61b575bee2aef07e9c26e8070096fbe84a3d4d3eb0da069b5d76db \
+            bash -c '
+              set -euo pipefail
+              export DEBIAN_FRONTEND=noninteractive
+              apt-get -o Acquire::Retries=3 update
+              apt-get -o Acquire::Retries=3 install -y --no-install-recommends ca-certificates curl gnupg
+              curl -fsSL "$APT_BASE_URL/kstep.gpg" -o /usr/share/keyrings/kstep.gpg
+              echo "deb [signed-by=/usr/share/keyrings/kstep.gpg] $APT_BASE_URL resolute main" > /etc/apt/sources.list.d/kstep.list
+              apt-get -o Acquire::Retries=3 update
+              apt-cache policy kstep
+              timeout 1500 apt-get -o Acquire::Retries=3 install -y --no-install-recommends kstep
+              OUT="$(env -u JAVA_HOME kstep --version)"
+              echo "$OUT"
+              echo "$OUT" | grep -q "^occt: available"
+              echo "$OUT" | grep -q "^planegcs: available"
+            '

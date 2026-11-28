@@ -1,0 +1,8 @@
+Origin: kSTEP
+Label: kSTEP
+Codename: resolute
+Suite: resolute
+Architectures: amd64
+Components: main
+Description: kSTEP APT repository (Ubuntu 26.04, amd64)
+SignWith: yes
