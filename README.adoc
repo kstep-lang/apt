@@ -2,7 +2,7 @@
 
 Debian packages for https://kstep.dev[kSTEP] (STEP, ISO 10303, as a Kotlin DSL), served through GitHub Pages.
 
-*Status: in service.* Published at https://apt.kstep.dev (GitHub Pages with a custom domain, CNAME `apt` to `kstep-lang.github.io`, signed with the key `6D61B8E4 8EBFD402 6F9677F3 065393B2 4962268A`). `publish.yml` and `verify.yml` ran successfully on 2026-11-29 for kSTEP `v0.6.0`; `verify.yml` installs `kstep` from the repository in a clean Ubuntu 26.04 container and requires `occt: available`. The automatic update after each kSTEP release needs the secret `APT_DISPATCH_TOKEN` in `kstep-lang/kSTEP`, which is not set yet; until then run `publish.yml` by hand after a release.
+*Status: in service.* Published at https://apt.kstep.dev (GitHub Pages with a custom domain, CNAME `apt` to `kstep-lang.github.io`, signed with the key `6D61B8E4 8EBFD402 6F9677F3 065393B2 4962268A`). `publish.yml` and `verify.yml` ran successfully on 2026-11-29 for kSTEP `v0.6.0`; `verify.yml` installs `kstep` from the repository in a clean Ubuntu 26.04 container and requires `occt: available`. The automatic update after each kSTEP release uses the secret `APT_DISPATCH_TOKEN` in `kstep-lang/kSTEP` (a fine-grained token, Contents read and write on this repository only, expires after at most one year; set on 2026-11-29, not yet exercised by a real release). If the token is missing or expired the release only warns; then run `publish.yml` by hand.
 
 == Install
 
