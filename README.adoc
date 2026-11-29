@@ -2,8 +2,7 @@
 
 Debian packages for https://kstep.dev[kSTEP] (STEP, ISO 10303, as a Kotlin DSL), served through GitHub Pages.
 
-*Status: prepared, not published.* This repository exists locally only (target: `kstep-lang/apt`). The workflows have never run on
-GitHub, no signing key exists yet and no kSTEP release carries a `.deb` yet (the first one will be the release after ADR-0102).
+*Status: published as a repository, not yet in service.* The workflows have never run on GitHub and no signing key is configured yet. The kSTEP release `v0.6.0` is the first one that carries a `.deb` (installed and checked in a clean Ubuntu 26.04 container, see ADR-0102 in the kSTEP repository).
 
 == Install
 
