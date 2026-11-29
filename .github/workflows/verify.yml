@@ -1,4 +1,5 @@
 name: Verify installation
+# Registered by touching this file in a push (GitHub only indexes workflows changed in the pushed head commit).
 
 # Installs kstep from the published repository in a clean Ubuntu 26.04 container the way a user would:
 # fetch the key, add the source, apt update, apt install, kstep --version. Manual, and after every publish run.

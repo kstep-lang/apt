@@ -1,4 +1,5 @@
 name: Publish APT repository
+# Registered by touching this file in a push (GitHub only indexes workflows changed in the pushed head commit).
 
 # Rebuilds the whole repository from the .deb files attached to the kSTEP GitHub releases and deploys it
 # to GitHub Pages. Triggered by the kSTEP release workflow (repository_dispatch kstep-release) or by hand.
