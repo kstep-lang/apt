@@ -2,11 +2,11 @@
 
 Debian packages for https://kstep.dev[kSTEP] (STEP, ISO 10303, as a Kotlin DSL), served through GitHub Pages.
 
-*Status: published as a repository, not yet in service.* The workflows have never run on GitHub and no signing key is configured yet. The kSTEP release `v0.6.0` is the first one that carries a `.deb` (installed and checked in a clean Ubuntu 26.04 container, see ADR-0102 in the kSTEP repository).
+*Status: in service.* Published at https://kstep-lang.github.io/apt/ (GitHub Pages, signed with the key `6D61B8E4 8EBFD402 6F9677F3 065393B2 4962268A`). `publish.yml` and `verify.yml` ran successfully on 2026-11-29 for kSTEP `v0.6.0`; `verify.yml` installs `kstep` from the repository in a clean Ubuntu 26.04 container and requires `occt: available`. The automatic update after each kSTEP release needs the secret `APT_DISPATCH_TOKEN` in `kstep-lang/kSTEP`, which is not set yet; until then run `publish.yml` by hand after a release. No custom domain yet.
 
 == Install
 
-Replace `BASE` with the address of the published repository (the GitHub Pages URL, or the custom domain once one is configured).
+Replace `BASE` with `https://kstep-lang.github.io/apt` (or the custom domain once one is configured).
 
 [source,bash]
 ----
