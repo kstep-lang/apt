@@ -15,7 +15,7 @@ on:
   workflow_dispatch:
     inputs:
       releases:
-        description: "Number of most recent kSTEP releases to include (1-20)"
+        description: "Number of recent kSTEP releases to search; the highest version is published (1-20)"
         default: "5"
 
 permissions:
@@ -72,14 +72,13 @@ jobs:
 
       - name: Build the repository
         run: |
-          for deb in debs/kstep_*_amd64.deb; do
-            reprepro --basedir . includedeb resolute "$deb"
-          done
+          # reprepro keeps exactly one version per package, so only the highest one is added. The download of several
+          # releases stays: the newest release may not carry a .deb.
+          latest="$(printf '%s\n' debs/kstep_*_amd64.deb | sort -V | tail -n 1)"
+          reprepro --basedir . includedeb resolute "$latest"
           PACKAGES=dists/resolute/main/binary-amd64/Packages
-          for deb in debs/kstep_*_amd64.deb; do
-            v="$(dpkg-deb -f "$deb" Version)"
-            grep -qx "Version: $v" "$PACKAGES" || { echo "::error::version $v is missing from $PACKAGES"; exit 1; }
-          done
+          v="$(dpkg-deb -f "$latest" Version)"
+          grep -qx "Version: $v" "$PACKAGES" || { echo "::error::version $v is missing from $PACKAGES"; exit 1; }
           mkdir -p public
           cp -r dists pool public/
           cp site/index.html public/

@@ -25,7 +25,8 @@ libstdc++, OpenCascade 7.9 from the distribution); it is not expected to work on
 * The `.deb` is built by the kSTEP release workflow from the verified `linux-x86-64` native archive and attached to the GitHub release.
 * This repository contains no packages. `publish.yml` downloads the `.deb` files of the most recent releases, verifies each one
   (`.sha256` file, GitHub's asset digest, `Package`/`Version`/`Architecture`), builds a signed repository with `reprepro` for the
-  suite `resolute` and deploys it to GitHub Pages.
+  suite `resolute` and deploys it to GitHub Pages. The repository holds only the highest version (`reprepro` keeps one version per
+  package); older `.deb` files stay available on their GitHub releases.
 * kSTEP releases are *pre-releases* while the version is 0.x, so pre-releases are included on purpose.
 * The workflow runs on every kSTEP release (`repository_dispatch`, event `kstep-release`) or by hand (`workflow_dispatch`).
 * The signing key is imported only after the packages were verified and is removed again at the end of the job. No third-party action
